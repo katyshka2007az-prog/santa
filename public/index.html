@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🎄 Тайный Санта Онлайн</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif; min-height: 100vh;
+    background: linear-gradient(160deg,#0b1026,#1a2c5b 50%,#2b1a3d);
+    color:#fff; display:flex; justify-content:center; align-items:center; padding:20px;
+    overflow-x:hidden;
+  }
+  .snowflake { position:fixed; top:-10px; color:#fff; opacity:.85; pointer-events:none; animation:fall linear infinite; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+  .card {
+    background:rgba(255,255,255,.08); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.15); border-radius:24px;
+    padding:30px 24px; max-width:440px; width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,.4), 0 0 60px rgba(255,80,80,.15);
+    position:relative; z-index:2; animation:fadeIn .5s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(15px);} }
+  h1 { text-align:center; font-size:1.8em; margin-bottom:6px;
+    background:linear-gradient(90deg,#ff6b6b,#ffd93d,#6bcB77);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .subtitle { text-align:center; opacity:.75; margin-bottom:20px; font-size:.95em; }
+  input {
+    width:100%; padding:12px 14px; margin-bottom:10px; border-radius:12px;
+    border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.1);
+    color:#fff; font-size:1em; outline:none; transition:.2s;
+  }
+  input::placeholder{color:rgba(255,255,255,.5);}
+  input:focus{border-color:#ffd93d;background:rgba(255,255,255,.15);}
+  .btn {
+    width:100%; padding:13px; border:none; border-radius:12px; font-size:1em;
+    font-weight:700; cursor:pointer; background:linear-gradient(90deg,#e63946,#ff6b6b);
+    color:#fff; transition:.2s; margin-bottom:8px;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(230,57,70,.4);}
+  .btn.secondary{background:rgba(255,255,255,.15);}
+  .btn.gold{background:linear-gradient(90deg,#ffb703,#ffd93d);color:#3a2a00;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
+  .hidden{display:none!important;}
+  .center{text-align:center;}
+  .players{list-style:none;margin-bottom:14px;}
+  .players li{background:rgba(255,255,255,.08);padding:10px 14px;border-radius:10px;margin-bottom:6px;}
+  .big-emoji{font-size:3.2em;text-align:center;margin:10px 0;}
+  .result{font-size:1.4em;font-weight:800;margin:18px 0;min-height:36px;
+    background:linear-gradient(90deg,#6bcB77,#ffd93d);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .hint{font-size:.85em;opacity:.65;margin-top:10px;text-align:center;}
+  .code-box{font-size:2em;font-weight:800;letter-spacing:6px;text-align:center;
+    color:#ffd93d;margin:12px 0;padding:12px;border:2px dashed rgba(255,217,61,.5);border-radius:14px;}
+  .tabs{display:flex;gap:8px;margin-bottom:16px;}
+  .tabs .btn{margin-bottom:0;}
+  .tabs .btn.active{background:linear-gradient(90deg,#e63946,#ff6b6b);}
+  .actions{display:flex;gap:8px;}
+  .actions .btn{margin-bottom:0;}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ЭКРАН: ВХОД -->
+  <div id="screenEnter">
+    <div class="big-emoji">🎅🎁</div>
+    <h1>Тайный Санта</h1>
+    <p class="subtitle">Играйте онлайн с друзьями на расстоянии</p>
+
+    <div class="tabs">
+      <button class="btn active" id="tabJoin">Войти в комнату</button>
+      <button class="btn secondary" id="tabCreate">Создать комнату</button>
+    </div>
+
+    <div id="joinBox">
+      <input id="codeInput" placeholder="Код комнаты (например, X7B2)" maxlength="4" />
+      <input id="nameJoin" placeholder="Твоё имя" maxlength="20" />
+      <button class="btn" id="joinBtn">🚪 Войти</button>
+    </div>
+
+    <div id="createBox" class="hidden">
+      <input id="nameCreate" placeholder="Твоё имя (организатор)" maxlength="20" />
+      <button class="btn gold" id="createBtn">✨ Создать комнату</button>
+    </div>
+
+    <p class="hint">Организатор создаёт комнату и кидает код в чат. Остальные заходят по коду.</p>
+    <div id="errMsg" style="color:#ff6b6b;text-align:center;margin-top:10px;font-size:.9em;"></div>
+  </div>
+
+  <!-- ЭКРАН: ЛОББИ -->
+  <div id="screenLobby" class="hidden">
+    <div class="big-emoji">🎄</div>
+    <h1>Комната создана</h1>
+    <p class="subtitle">Поделись кодом с друзьями:</p>
+    <div class="code-box" id="roomCode">----</div>
+    <ul class="players" id="playersList"></ul>
+    <button class="btn gold" id="drawBtn">🎲 Провести жеребьёвку</button>
+    <p class="hint" id="hostHint">Только организатор может запустить жеребьёвку. Нужно минимум 3 участника.</p>
+    <button class="btn secondary hidden" id="waitBtn" disabled>⏳ Ждём жеребьёвку...</button>
+  </div>
+
+  <!-- ЭКРАН: РЕЗУЛЬТАТ -->
+  <div id="screenResult" class="hidden">
+    <div class="big-emoji">🎁</div>
+    <h1>Твой подарок для...</h1>
+    <div class="result" id="resultText"></div>
+    <p class="hint">Никому не показывай! Купи подарок и принеси на встречу анонимно.</p>
+  </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  // Снежинки
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement('div');
+    s.className='snowflake';
+    s.textContent=['❄','❅','❆','•'][Math.floor(Math.random()*4)];
+    s.style.left = Math.random()*100+'vw';
+    s.style.fontSize = (Math.random()*14+8)+'px';
+    s.style.animationDuration = (Math.random()*6+6)+'s';
+    s.style.animationDelay = (Math.random()*-12)+'s';
+    document.body.appendChild(s);
+  }
+
+  const $ = id => document.getElementById(id);
+  const socket = io();
+  let myName = null;
+  let isHost = false;
+  let currentCode = null;
+
+  // Переключение табов
+  $('tabJoin').onclick = () => {
+    $('tabJoin').classList.add('active');
+    $('tabCreate').classList.remove('active');
+    $('joinBox').classList.remove('hidden');
+    $('createBox').classList.add('hidden');
+  };
+  $('tabCreate').onclick = () => {
+    $('tabCreate').classList.add('active');
+    $('tabJoin').classList.remove('active');
+    $('createBox').classList.remove('hidden');
+    $('joinBox').classList.add('hidden');
+  };
+
+  function showLobby(names, code) {
+    $('screenEnter').classList.add('hidden');
+    $('screenLobby').classList.remove('hidden');
+    $('roomCode').textContent = code;
+    const ul = $('playersList');
+    ul.innerHTML = '';
+    names.forEach(n => {
+      const li = document.createElement('li');
+      li.textContent = '🎁 ' + n;
+      ul.appendChild(li);
+    });
+    if (isHost) {
+      $('drawBtn').classList.remove('hidden');
+      $('waitBtn').classList.add('hidden');
+      $('hostHint').textContent = 'Только организатор может запустить жеребьёвку. Нужно минимум 3 участника.';
+    } else {
+      $('drawBtn').classList.add('hidden');
+      $('waitBtn').classList.remove('hidden');
+      $('hostHint').textContent = 'Ждём, когда организатор запустит жеребьёвку...';
+    }
+  }
+
+  $('createBtn').onclick = () => {
+    const name = $('nameCreate').value.trim();
+    if (!name) return $('errMsg').textContent = 'Введи имя';
+    $('errMsg').textContent = '';
+    socket.emit('createRoom', { name }, (res) => {
+      if (!res.ok) return $('errMsg').textContent = res.error || 'Ошибка';
+      isHost = true; myName = name; currentCode = res.code;
+      showLobby(res.players, res.code);
+    });
+  };
+
+  $('joinBtn').onclick = () => {
+    const code = $('codeInput').value.trim().toUpperCase();
+    const name = $('nameJoin').value.trim();
+    if (!code || !name) return $('errMsg').textContent = 'Введи код и имя';
+    $('errMsg').textContent = '';
+    socket.emit('joinRoom', { code, name }, (res) => {
+      if (!res.ok) return $('errMsg').textContent = res.error || 'Ошибка';
+      isHost = false; myName = name; currentCode = res.code;
+      showLobby(res.players, res.code);
+    });
+  };
+
+  $('drawBtn').onclick = () => {
+    socket.emit('draw', {}, (res) => {
+      if (!res.ok) alert(res.error || 'Ошибка');
+    });
+  };
+
+  socket.on('playersUpdate', (names) => {
+    if (!$('screenLobby').classList.contains('hidden')) showLobby(names, currentCode);
+  });
+
+  socket.on('yourReceiver', ({ receiver }) => {
+    $('screenLobby').classList.add('hidden');
+    $('screenResult').classList.remove('hidden');
+    $('resultText').textContent = receiver + ' 🎁';
+  });
+
+  socket.on('drawn', () => {
+    // для тех, кто не хост — просто скрываем лобби, результат придёт отдельно
+    // (ничего не делаем, ждём yourReceiver)
+  });
+</script>
+</body>
+</html>
